@@ -2,142 +2,293 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Insalatiera - prova</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Insalatiera">
+<meta name="theme-color" content="#f4f1e8">
+<title>Insalatiera</title>
 <style>
-  body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; background: #f4f1e8; color: #2b3a22; text-align: center; }
-  h1 { font-size: 44px; margin: 28px 0 4px; }
-  .sub { color: #6b7a5e; margin-bottom: 16px; font-size: 18px; }
-  #verdetto { font-size: 22px; font-weight: bold; margin: 0 20px 18px; min-height: 28px; }
-  #bowl { position: relative; width: 260px; height: 200px; margin: 0 auto 18px; overflow: hidden; }
-  .ciotola { position: absolute; bottom: 0; left: 20px; width: 220px; height: 110px; background: #c9e4f0;
-             border: 4px solid #8fb9cc; border-top: none; border-radius: 0 0 114px 114px; }
-  .foglia { position: absolute; left: 105px; top: -60px; width: 50px; height: 34px; background: #5fae3b;
-            border-radius: 0 34px 0 34px;
-            -webkit-animation: cade 2.4s ease-in infinite; animation: cade 2.4s ease-in infinite; }
-  @-webkit-keyframes cade {
-    0%   { -webkit-transform: translateY(0) rotate(0deg); opacity: 1; }
-    80%  { -webkit-transform: translateY(190px) rotate(200deg); opacity: 1; }
-    100% { -webkit-transform: translateY(190px) rotate(200deg); opacity: 0; }
-  }
-  @keyframes cade {
-    0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
-    80%  { transform: translateY(190px) rotate(200deg); opacity: 1; }
-    100% { transform: translateY(190px) rotate(200deg); opacity: 0; }
-  }
-  table { margin: 0 auto 24px; border-collapse: collapse; font-size: 18px; width: 92%; max-width: 620px; }
-  td { padding: 10px 12px; border-bottom: 1px solid #ddd3bd; text-align: left; }
-  td.esito { text-align: right; font-weight: bold; }
-  .ok { color: #2e7d32; } .ko { color: #c62828; } .att { color: #9a8a5a; }
-  .info { font-size: 13px; color: #7d7a6e; padding: 0 20px 30px; word-wrap: break-word; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; background: #f4f1e8; color: #2b3a22;
+         -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+         padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 20px); min-height: 100vh; }
+  h1 { font-size: 30px; margin: 6px 0 2px; text-align: center; }
+  .data { text-align: center; color: #7b7562; margin-bottom: 14px; }
+  .nascosto { display: none !important; }
+
+  /* Scelta del nome */
+  #scelta p { text-align: center; font-size: 18px; color: #6b7a5e; }
+  .bottone-nome { display: block; width: 100%; font-size: 24px; font-weight: bold; color: #fff; border: 0; border-radius: 16px;
+                  padding: 18px; margin: 12px 0; }
+
+  /* Testata */
+  #chi { display: flex; justify-content: space-between; align-items: center; font-size: 16px; color: #7b7562; }
+  #cambia { background: none; border: 0; color: #7b7562; text-decoration: underline; font-size: 15px; padding: 4px; }
+
+  /* Ciotola */
+  .ciotola { position: relative; width: 100%; padding-bottom: 65%; margin-top: 18px; }
+  .strato { position: absolute; inset: 0; }
+  .dietro { z-index: 1; } .foglie { z-index: 2; } .davanti { z-index: 3; }
+  .posto-foglia { position: absolute; width: 24%; height: 30%; }
+  .foglia-in-ciotola { position: relative; width: 100%; height: 100%; }
+  .foglia-ruotata { width: 100%; height: 100%; }
+  .cartellino { position: absolute; left: 50%; top: -38%; transform: translateX(-50%); color: #fff; font-weight: bold;
+                font-size: 12px; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+  .cade { animation: cade 1.2s cubic-bezier(.3,.1,.4,1.2) both; }
+  @keyframes cade { 0% { transform: translateY(-260px) rotate(-120deg); } 70% { transform: translateY(8px) rotate(6deg); } 100% { transform: none; } }
+  .ciotola.bersaglio .davanti svg { filter: drop-shadow(0 0 10px #6dbb45); }
+
+  /* Zona della mia foglia */
+  #zona { text-align: center; margin-top: 18px; min-height: 150px; }
+  #mia-foglia { width: 110px; height: 88px; margin: 0 auto; touch-action: none; cursor: grab; position: relative; z-index: 10; }
+  #mia-foglia.torna { transition: transform .35s ease; }
+  .suggerimento { color: #7b7562; margin: 8px 0 14px; }
+  .messaggio { font-size: 20px; font-weight: bold; margin: 20px 0 14px; }
+  .bottone { font-size: 17px; border: 2px solid #c8bd9f; background: #fffaf0; color: #5b5440; border-radius: 22px; padding: 10px 22px; }
+
+  /* Famiglia */
+  #famiglia { margin-top: 22px; background: #fffaf0; border-radius: 16px; padding: 6px 16px; }
+  .persona { display: flex; align-items: center; padding: 11px 0; border-bottom: 1px solid #ece4d0; font-size: 18px; }
+  .persona:last-child { border-bottom: 0; }
+  .pallino { width: 14px; height: 14px; border-radius: 7px; margin-right: 10px; }
+  .stato { margin-left: auto; font-weight: bold; font-size: 15px; }
+  .si { color: #3f8a25; } .no { color: #b0412f; } .attesa { color: #b3a988; font-weight: normal; }
+  #verdetto { text-align: center; margin-top: 16px; color: #6b7a5e; font-size: 17px; }
+  #verdetto.completo { color: #2b3a22; font-weight: bold; font-size: 20px; }
+  #avviso { text-align: center; color: #b0412f; font-size: 14px; margin-top: 8px; }
 </style>
 </head>
 <body>
-  <h1>Ciao! &#x1F957;</h1>
-  <div class="sub">Se leggi questa scritta, l'hosting funziona su questo iPad.<br>Ora: <span id="ora">--:--:--</span></div>
-  <div id="verdetto" class="att">Test in corso...</div>
-  <div id="bowl"><div class="foglia"></div><div class="ciotola"></div></div>
-  <table id="tabella"></table>
-  <div class="info" id="info"></div>
+  <h1>Stasera insalata?</h1>
+  <div class="data" id="data"></div>
 
+  <div id="scelta" class="nascosto">
+    <p>Chi sei?</p>
+    <div id="nomi"></div>
+  </div>
+
+  <div id="voto" class="nascosto">
+    <div id="chi"><span id="ciao"></span><button id="cambia">non sei tu?</button></div>
+
+    <div class="ciotola" id="ciotola">
+      <div class="strato dietro" id="dietro"></div>
+      <div class="strato foglie" id="foglie"></div>
+      <div class="strato davanti" id="davanti"></div>
+    </div>
+
+    <div id="zona"></div>
+
+    <div id="famiglia"></div>
+    <div id="verdetto"></div>
+    <div id="avviso"></div>
+  </div>
+
+<script src="comune.js"></script>
 <script>
-  // Scritto volutamente in ES5 per Safari 9 (iOS 9.3.5)
-  var FIREBASE_URL = 'https://hacker-news.firebaseio.com/v0/maxitem.json'; // database Firebase pubblico, solo per la prova
-  var totali = 0, finiti = 0, falliti = 0;
+  const CHIAVE = 'insalatiera.io';
+  let io = null;
+  try { io = localStorage.getItem(CHIAVE); } catch (e) {}
+  if (!persona(io)) io = null;
 
-  function riga(id, nome) {
-    totali++;
-    var tr = document.createElement('tr');
-    tr.innerHTML = '<td>' + nome + '</td><td class="esito att" id="' + id + '">...</td>';
-    document.getElementById('tabella').appendChild(tr);
+  let stato = {};
+  let giorno = giornoCorrente();
+  let sorgente = null;
+  let primoCaricamento = true;
+  const fogliePresenti = {};
+  const $ = (id) => document.getElementById(id);
+
+  $('dietro').innerHTML = svgCiotolaDietro();
+  $('davanti').innerHTML = svgCiotolaDavanti();
+
+  // ---------- Scelta del nome ----------
+  function mostraScelta() {
+    $('scelta').classList.remove('nascosto');
+    $('voto').classList.add('nascosto');
+    $('nomi').innerHTML = '';
+    PERSONE.forEach((p) => {
+      const b = document.createElement('button');
+      b.className = 'bottone-nome';
+      b.style.background = p.colore;
+      b.textContent = p.nome;
+      b.onclick = () => {
+        io = p.id;
+        try { localStorage.setItem(CHIAVE, io); } catch (e) {}
+        mostraVoto();
+      };
+      $('nomi').appendChild(b);
+    });
   }
 
-  function esito(id, ok, testo) {
-    var el = document.getElementById(id);
-    if (el.getAttribute('data-fatto')) { return; }
-    el.setAttribute('data-fatto', '1');
-    el.className = 'esito ' + (ok ? 'ok' : 'ko');
-    el.innerHTML = (ok ? '&#10003; ' : '&#10007; ') + testo;
-    finiti++;
-    if (!ok) { falliti++; }
-    if (finiti === totali) { verdetto(); }
+  function mostraVoto() {
+    $('scelta').classList.add('nascosto');
+    $('voto').classList.remove('nascosto');
+    $('ciao').textContent = 'Ciao ' + persona(io).nome + '!';
+    zonaAttuale = null;
+    disegna();
   }
 
-  function verdetto() {
-    var v = document.getElementById('verdetto');
-    if (falliti === 0) {
-      v.className = 'ok';
-      v.innerHTML = 'Tutto ok: questo iPad pu&ograve; fare da insalatiera!';
+  $('cambia').onclick = () => {
+    io = null;
+    try { localStorage.removeItem(CHIAVE); } catch (e) {}
+    mostraScelta();
+  };
+
+  // ---------- Disegno ----------
+  function disegna() {
+    $('data').textContent = dataEstesa();
+
+    // foglie nella ciotola
+    PERSONE.forEach((p, i) => {
+      const voglio = votoDi(stato, p.id) === 'si';
+      if (voglio && !fogliePresenti[p.id]) {
+        fogliePresenti[p.id] = creaFoglia(p, i, !primoCaricamento);
+        $('foglie').appendChild(fogliePresenti[p.id]);
+      } else if (!voglio && fogliePresenti[p.id]) {
+        fogliePresenti[p.id].remove();
+        delete fogliePresenti[p.id];
+      }
+    });
+
+    // famiglia
+    $('famiglia').innerHTML = PERSONE.map((p) => {
+      const v = votoDi(stato, p.id);
+      const s = v === 'si' ? '<span class="stato si">foglia dentro</span>'
+              : v === 'no' ? '<span class="stato no">salta</span>'
+              : '<span class="stato attesa">ci pensa…</span>';
+      return `<div class="persona"><span class="pallino" style="background:${p.colore}"></span>${p.nome}${p.id === io ? ' (tu)' : ''}${s}</div>`;
+    }).join('');
+
+    const ver = verdetto(stato);
+    $('verdetto').textContent = ver.testo;
+    $('verdetto').className = ver.completo ? 'completo' : '';
+
+    disegnaZona();
+  }
+
+  let zonaAttuale = null;
+  function disegnaZona() {
+    if (!io) return;
+    const mio = votoDi(stato, io) || 'nessuno';
+    if (mio === zonaAttuale) return;   // non ridisegno mentre trascini
+    zonaAttuale = mio;
+    const zona = $('zona');
+
+    if (mio === 'nessuno') {
+      zona.innerHTML = `<div id="mia-foglia">${svgFoglia()}</div>
+        <div class="suggerimento">Trascina la foglia nell'insalatiera</div>
+        <button class="bottone" id="no-grazie">No grazie, stasera niente insalata</button>`;
+      attivaTrascinamento($('mia-foglia'));
+      $('no-grazie').onclick = () => vota('no');
     } else {
-      v.className = 'ko';
-      v.innerHTML = 'Qualcosa non va: mandami una foto di questa schermata.';
+      zona.innerHTML = `<div class="messaggio">${mio === 'si' ? 'La tua foglia è nell\'insalatiera!' : 'Stasera salti l\'insalata.'}</div>
+        <button class="bottone" id="ripensa">Ci ho ripensato</button>`;
+      $('ripensa').onclick = ritira;
     }
   }
 
-  function due(n) { return (n < 10 ? '0' : '') + n; }
-  function aggiornaOra() {
-    var d = new Date();
-    document.getElementById('ora').innerHTML = due(d.getHours()) + ':' + due(d.getMinutes()) + ':' + due(d.getSeconds());
+  // ---------- Trascinamento della foglia ----------
+  function attivaTrascinamento(el) {
+    let x0 = 0, y0 = 0, attivo = false;
+    const ciotola = $('ciotola');
+
+    const dentroCiotola = () => {
+      const f = el.getBoundingClientRect(), c = ciotola.getBoundingClientRect();
+      const cx = f.left + f.width / 2, cy = f.top + f.height / 2;
+      return cx > c.left && cx < c.right && cy > c.top && cy < c.top + c.height * 0.75;
+    };
+
+    el.addEventListener('pointerdown', (e) => {
+      attivo = true; x0 = e.clientX; y0 = e.clientY;
+      el.classList.remove('torna');
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!attivo) return;
+      el.style.transform = `translate(${e.clientX - x0}px, ${e.clientY - y0}px) scale(1.15) rotate(${(e.clientX - x0) / 8}deg)`;
+      ciotola.classList.toggle('bersaglio', dentroCiotola());
+    });
+    const fine = () => {
+      if (!attivo) return;
+      attivo = false;
+      ciotola.classList.remove('bersaglio');
+      if (dentroCiotola()) {
+        el.style.visibility = 'hidden';
+        if (navigator.vibrate) navigator.vibrate(30);
+        vota('si');
+      } else {
+        el.classList.add('torna');
+        el.style.transform = '';
+      }
+    };
+    el.addEventListener('pointerup', fine);
+    el.addEventListener('pointercancel', fine);
   }
 
-  // --- Elenco dei test ---
-  riga('t-https', 'Pagina aperta in HTTPS');
-  riga('t-js', 'JavaScript di base');
-  riga('t-canvas', 'Disegno su canvas');
-  riga('t-anim', 'Animazioni CSS');
-  riga('t-xhr', 'Lettura dal database Firebase');
-  riga('t-sse', 'Aggiornamenti in diretta (streaming)');
+  // ---------- Database ----------
+  async function scrivi(metodo, corpo) {
+    try {
+      const r = await fetch(`${urlGiorno()}/${io}.json`, {
+        method: metodo,
+        body: corpo ? JSON.stringify(corpo) : undefined
+      });
+      if (!r.ok) throw new Error(r.status);
+      $('avviso').textContent = '';
+    } catch (e) {
+      $('avviso').textContent = 'Non riesco a salvare, controlla la connessione.';
+    }
+  }
 
-  // 1. HTTPS
-  esito('t-https', location.protocol === 'https:',
-        location.protocol === 'https:' ? location.host : 'aperta come ' + location.protocol);
+  function vota(voto) {
+    primoCaricamento = false;
+    stato[io] = { voto, ora: Date.now() };   // aggiorno subito, senza aspettare il database
+    disegna();
+    scrivi('PUT', stato[io]);
+  }
 
-  // 2. JavaScript
-  var jsOk = !!(window.JSON && Array.prototype.forEach && Function.prototype.bind && window.XMLHttpRequest);
-  esito('t-js', jsOk, jsOk ? 'ok' : 'mancano funzioni');
+  function ritira() {
+    delete stato[io];
+    disegna();
+    scrivi('DELETE');
+  }
 
-  // 3. Canvas
-  var c = document.createElement('canvas');
-  var canvasOk = !!(c.getContext && c.getContext('2d'));
-  esito('t-canvas', canvasOk, canvasOk ? 'ok' : 'non supportato');
-
-  // 4. Animazioni CSS
-  var s = document.body.style;
-  var animOk = ('animation' in s) || ('webkitAnimation' in s);
-  esito('t-anim', animOk, animOk ? 'ok (la foglia cade?)' : 'non supportate');
-
-  // 5. Lettura Firebase con XMLHttpRequest
-  (function () {
-    var xhr = new XMLHttpRequest();
-    var timer = setTimeout(function () { xhr.abort(); esito('t-xhr', false, 'nessuna risposta'); }, 12000);
-    xhr.open('GET', FIREBASE_URL + '?t=' + new Date().getTime(), true);
-    xhr.onload = function () {
-      clearTimeout(timer);
-      if (xhr.status === 200) { esito('t-xhr', true, 'risponde'); }
-      else { esito('t-xhr', false, 'errore ' + xhr.status); }
+  function collegati() {
+    if (sorgente) sorgente.close();
+    sorgente = new EventSource(urlGiorno() + '.json');
+    const gestisci = (tipo) => (e) => {
+      stato = applicaEvento(stato, tipo, e.data);
+      disegna();
+      primoCaricamento = false;
+      $('avviso').textContent = '';
     };
-    xhr.onerror = function () { clearTimeout(timer); esito('t-xhr', false, 'connessione rifiutata'); };
-    xhr.send();
-  })();
-
-  // 6. Streaming Firebase con EventSource
-  (function () {
-    if (!window.EventSource) { esito('t-sse', false, 'non supportato'); return; }
-    var es = new EventSource(FIREBASE_URL);
-    var timer = setTimeout(function () { es.close(); esito('t-sse', false, 'nessun dato'); }, 15000);
-    es.addEventListener('put', function () { clearTimeout(timer); es.close(); esito('t-sse', true, 'ok'); }, false);
-    es.onerror = function () {
-      if (es.readyState === 2) { clearTimeout(timer); esito('t-sse', false, 'connessione chiusa'); }
+    sorgente.addEventListener('put', gestisci('put'));
+    sorgente.addEventListener('patch', gestisci('patch'));
+    sorgente.onerror = () => {
+      if (sorgente.readyState === EventSource.CLOSED) setTimeout(collegati, 5000);
     };
-  })();
+  }
 
-  // Info dispositivo
-  document.getElementById('info').innerHTML =
-    navigator.userAgent + '<br>Schermo: ' + screen.width + ' &times; ' + screen.height;
+  // Cambio giorno e ritorno in primo piano dell'app
+  function controllaGiorno() {
+    if (giornoCorrente() !== giorno) {
+      giorno = giornoCorrente();
+      stato = {};
+      Object.keys(fogliePresenti).forEach((k) => { fogliePresenti[k].remove(); delete fogliePresenti[k]; });
+      zonaAttuale = null;
+      primoCaricamento = true;
+      disegna();
+      collegati();
+    }
+  }
+  setInterval(controllaGiorno, 20000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { controllaGiorno(); collegati(); }
+  });
 
-  aggiornaOra();
-  setInterval(aggiornaOra, 1000);
+  // ---------- Avvio ----------
+  if (io) mostraVoto(); else mostraScelta();
+  collegati();
 </script>
 </body>
 </html>

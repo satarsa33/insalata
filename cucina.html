@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Insalatiera - Cucina</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; background: #f4f1e8; color: #2b3a22;
+         -webkit-user-select: none; overflow: hidden; }
+  #testa { padding: 22px 30px 0; }
+  #titolo { font-size: 46px; font-weight: bold; margin: 0; }
+  #data { font-size: 20px; color: #7b7562; margin-top: 2px; }
+  #ora { position: absolute; top: 24px; right: 30px; font-size: 34px; color: #9a927a; font-weight: 300; }
+
+  #sx { position: absolute; left: 20px; top: 120px; width: 58%; }
+  #dx { position: absolute; right: 30px; top: 150px; width: 34%; }
+
+  .ciotola { position: relative; width: 100%; padding-bottom: 65%; }
+  .strato { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .dietro { z-index: 1; } .foglie { z-index: 2; } .davanti { z-index: 3; }
+  .posto-foglia { position: absolute; width: 24%; height: 30%; }
+  .foglia-in-ciotola { position: relative; width: 100%; height: 100%; }
+  .foglia-ruotata { width: 100%; height: 100%; }
+  .cartellino { position: absolute; left: 50%; top: -34%; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+                color: #fff; font-weight: bold; font-size: 17px; padding: 3px 10px; border-radius: 12px; white-space: nowrap;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+  .cade { -webkit-animation: cade 1.6s cubic-bezier(.3,.1,.4,1.2) both; animation: cade 1.6s cubic-bezier(.3,.1,.4,1.2) both; }
+  @-webkit-keyframes cade {
+    0%   { -webkit-transform: translateY(-700px) rotate(-140deg); }
+    70%  { -webkit-transform: translateY(14px) rotate(8deg); }
+    100% { -webkit-transform: translateY(0) rotate(0deg); }
+  }
+  @keyframes cade {
+    0%   { transform: translateY(-700px) rotate(-140deg); }
+    70%  { transform: translateY(14px) rotate(8deg); }
+    100% { transform: translateY(0) rotate(0deg); }
+  }
+
+  .persona { font-size: 26px; padding: 14px 0; border-bottom: 2px solid #e2dac6; }
+  .pallino { display: inline-block; width: 18px; height: 18px; border-radius: 9px; margin-right: 12px; vertical-align: 1px; }
+  .stato { float: right; font-size: 22px; font-weight: bold; }
+  .si { color: #3f8a25; } .no { color: #b0412f; } .attesa { color: #b3a988; font-weight: normal; }
+
+  #verdetto { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; font-size: 30px; padding: 0 30px; color: #6b7a5e; }
+  #verdetto.completo { font-size: 38px; font-weight: bold; color: #2b3a22; }
+  #avviso { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 14px; color: #b0412f; }
+
+  @media (orientation: portrait) {
+    #sx { position: relative; left: 0; top: 0; width: 86%; margin: 70px auto 0; }
+    #dx { position: relative; right: 0; top: 0; width: 80%; margin: 30px auto 0; }
+  }
+</style>
+</head>
+<body>
+  <div id="testa">
+    <div id="titolo">Stasera insalata?</div>
+    <div id="data"></div>
+  </div>
+  <div id="ora"></div>
+
+  <div id="sx">
+    <div class="ciotola">
+      <div class="strato dietro" id="dietro"></div>
+      <div class="strato foglie" id="foglie"></div>
+      <div class="strato davanti" id="davanti"></div>
+    </div>
+  </div>
+
+  <div id="dx"><div id="elenco"></div></div>
+
+  <div id="verdetto"></div>
+  <div id="avviso"></div>
+
+<script src="comune.js"></script>
+<script>
+  // Vista cucina: scritta in ES5 per Safari 9 (iOS 9.3.5)
+  var stato = {};
+  var giorno = giornoCorrente();
+  var fogliePresenti = {};   // id persona -> elemento foglia nella ciotola
+  var primoCaricamento = true;
+  var sorgente = null;
+
+  document.getElementById('dietro').innerHTML = svgCiotolaDietro();
+  document.getElementById('davanti').innerHTML = svgCiotolaDavanti();
+
+  function disegna() {
+    var i, p, v, voglio, el;
+    var contenitore = document.getElementById('foglie');
+
+    for (i = 0; i < PERSONE.length; i++) {
+      p = PERSONE[i];
+      voglio = votoDi(stato, p.id) === 'si';
+      if (voglio && !fogliePresenti[p.id]) {
+        el = creaFoglia(p, i, !primoCaricamento);
+        contenitore.appendChild(el);
+        fogliePresenti[p.id] = el;
+      } else if (!voglio && fogliePresenti[p.id]) {
+        contenitore.removeChild(fogliePresenti[p.id]);
+        delete fogliePresenti[p.id];
+      }
+    }
+
+    var html = '';
+    for (i = 0; i < PERSONE.length; i++) {
+      p = PERSONE[i];
+      v = votoDi(stato, p.id);
+      html += '<div class="persona"><span class="pallino" style="background:' + p.colore + '"></span>' + p.nome +
+        (v === 'si' ? '<span class="stato si">foglia dentro</span>' :
+         v === 'no' ? '<span class="stato no">salta</span>' :
+                      '<span class="stato attesa">ci pensa…</span>') + '</div>';
+    }
+    document.getElementById('elenco').innerHTML = html;
+
+    var ver = verdetto(stato);
+    var elVer = document.getElementById('verdetto');
+    elVer.innerHTML = ver.testo;
+    elVer.className = ver.completo ? 'completo' : '';
+    document.getElementById('data').innerHTML = dataEstesa();
+  }
+
+  function svuotaCiotola() {
+    var contenitore = document.getElementById('foglie');
+    contenitore.innerHTML = '';
+    fogliePresenti = {};
+  }
+
+  // Ascolto in diretta del giorno corrente
+  function collegati() {
+    if (sorgente) { sorgente.close(); }
+    sorgente = new EventSource(urlGiorno() + '.json');
+    var gestisci = function (tipo) {
+      return function (e) {
+        stato = applicaEvento(stato, tipo, e.data);
+        disegna();
+        primoCaricamento = false;
+        document.getElementById('avviso').innerHTML = '';
+      };
+    };
+    sorgente.addEventListener('put', gestisci('put'), false);
+    sorgente.addEventListener('patch', gestisci('patch'), false);
+    sorgente.onerror = function () {
+      document.getElementById('avviso').innerHTML = 'Connessione persa, riprovo…';
+      if (sorgente.readyState === 2) { setTimeout(collegati, 5000); }
+    };
+  }
+
+  // Ogni minuto: riallineo tutto con una lettura completa (paracadute se lo streaming si addormenta)
+  function riallinea() {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', urlGiorno() + '.json?t=' + new Date().getTime(), true);
+    xhr.onload = function () {
+      if (xhr.status === 200) {
+        try { stato = JSON.parse(xhr.responseText) || {}; } catch (e) { return; }
+        disegna();
+        document.getElementById('avviso').innerHTML = '';
+      }
+    };
+    xhr.send();
+  }
+
+  function controllaGiorno() {
+    var ora = new Date();
+    document.getElementById('ora').innerHTML = due(ora.getHours()) + ':' + due(ora.getMinutes());
+    if (giornoCorrente() !== giorno) {
+      giorno = giornoCorrente();
+      stato = {};
+      svuotaCiotola();
+      primoCaricamento = true;
+      disegna();
+      collegati();
+    }
+  }
+
+  disegna();
+  collegati();
+  controllaGiorno();
+  setInterval(controllaGiorno, 20000);
+  setInterval(riallinea, 60000);
+</script>
+</body>
+</html>
