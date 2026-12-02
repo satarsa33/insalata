@@ -3,7 +3,7 @@
 
 // ================== DA MODIFICARE ==================
 // Incolla qui l'indirizzo del tuo Realtime Database Firebase
-var DB_URL = 'https://INCOLLA-QUI-IL-TUO-DATABASE.firebaseio.com';
+var DB_URL = 'https://insalata-a-cena-default-rtdb.firebaseio.com/';
 // ===================================================
 
 var PERSONE = [
