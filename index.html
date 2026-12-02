@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Insalatiera - prova</title>
+<style>
+  body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; background: #f4f1e8; color: #2b3a22; text-align: center; }
+  h1 { font-size: 44px; margin: 28px 0 4px; }
+  .sub { color: #6b7a5e; margin-bottom: 16px; font-size: 18px; }
+  #verdetto { font-size: 22px; font-weight: bold; margin: 0 20px 18px; min-height: 28px; }
+  #bowl { position: relative; width: 260px; height: 200px; margin: 0 auto 18px; overflow: hidden; }
+  .ciotola { position: absolute; bottom: 0; left: 20px; width: 220px; height: 110px; background: #c9e4f0;
+             border: 4px solid #8fb9cc; border-top: none; border-radius: 0 0 114px 114px; }
+  .foglia { position: absolute; left: 105px; top: -60px; width: 50px; height: 34px; background: #5fae3b;
+            border-radius: 0 34px 0 34px;
+            -webkit-animation: cade 2.4s ease-in infinite; animation: cade 2.4s ease-in infinite; }
+  @-webkit-keyframes cade {
+    0%   { -webkit-transform: translateY(0) rotate(0deg); opacity: 1; }
+    80%  { -webkit-transform: translateY(190px) rotate(200deg); opacity: 1; }
+    100% { -webkit-transform: translateY(190px) rotate(200deg); opacity: 0; }
+  }
+  @keyframes cade {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+    80%  { transform: translateY(190px) rotate(200deg); opacity: 1; }
+    100% { transform: translateY(190px) rotate(200deg); opacity: 0; }
+  }
+  table { margin: 0 auto 24px; border-collapse: collapse; font-size: 18px; width: 92%; max-width: 620px; }
+  td { padding: 10px 12px; border-bottom: 1px solid #ddd3bd; text-align: left; }
+  td.esito { text-align: right; font-weight: bold; }
+  .ok { color: #2e7d32; } .ko { color: #c62828; } .att { color: #9a8a5a; }
+  .info { font-size: 13px; color: #7d7a6e; padding: 0 20px 30px; word-wrap: break-word; }
+</style>
+</head>
+<body>
+  <h1>Ciao! &#x1F957;</h1>
+  <div class="sub">Se leggi questa scritta, l'hosting funziona su questo iPad.<br>Ora: <span id="ora">--:--:--</span></div>
+  <div id="verdetto" class="att">Test in corso...</div>
+  <div id="bowl"><div class="foglia"></div><div class="ciotola"></div></div>
+  <table id="tabella"></table>
+  <div class="info" id="info"></div>
+
+<script>
+  // Scritto volutamente in ES5 per Safari 9 (iOS 9.3.5)
+  var FIREBASE_URL = 'https://hacker-news.firebaseio.com/v0/maxitem.json'; // database Firebase pubblico, solo per la prova
+  var totali = 0, finiti = 0, falliti = 0;
+
+  function riga(id, nome) {
+    totali++;
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + nome + '</td><td class="esito att" id="' + id + '">...</td>';
+    document.getElementById('tabella').appendChild(tr);
+  }
+
+  function esito(id, ok, testo) {
+    var el = document.getElementById(id);
+    if (el.getAttribute('data-fatto')) { return; }
+    el.setAttribute('data-fatto', '1');
+    el.className = 'esito ' + (ok ? 'ok' : 'ko');
+    el.innerHTML = (ok ? '&#10003; ' : '&#10007; ') + testo;
+    finiti++;
+    if (!ok) { falliti++; }
+    if (finiti === totali) { verdetto(); }
+  }
+
+  function verdetto() {
+    var v = document.getElementById('verdetto');
+    if (falliti === 0) {
+      v.className = 'ok';
+      v.innerHTML = 'Tutto ok: questo iPad pu&ograve; fare da insalatiera!';
+    } else {
+      v.className = 'ko';
+      v.innerHTML = 'Qualcosa non va: mandami una foto di questa schermata.';
+    }
+  }
+
+  function due(n) { return (n < 10 ? '0' : '') + n; }
+  function aggiornaOra() {
+    var d = new Date();
+    document.getElementById('ora').innerHTML = due(d.getHours()) + ':' + due(d.getMinutes()) + ':' + due(d.getSeconds());
+  }
+
+  // --- Elenco dei test ---
+  riga('t-https', 'Pagina aperta in HTTPS');
+  riga('t-js', 'JavaScript di base');
+  riga('t-canvas', 'Disegno su canvas');
+  riga('t-anim', 'Animazioni CSS');
+  riga('t-xhr', 'Lettura dal database Firebase');
+  riga('t-sse', 'Aggiornamenti in diretta (streaming)');
+
+  // 1. HTTPS
+  esito('t-https', location.protocol === 'https:',
+        location.protocol === 'https:' ? location.host : 'aperta come ' + location.protocol);
+
+  // 2. JavaScript
+  var jsOk = !!(window.JSON && Array.prototype.forEach && Function.prototype.bind && window.XMLHttpRequest);
+  esito('t-js', jsOk, jsOk ? 'ok' : 'mancano funzioni');
+
+  // 3. Canvas
+  var c = document.createElement('canvas');
+  var canvasOk = !!(c.getContext && c.getContext('2d'));
+  esito('t-canvas', canvasOk, canvasOk ? 'ok' : 'non supportato');
+
+  // 4. Animazioni CSS
+  var s = document.body.style;
+  var animOk = ('animation' in s) || ('webkitAnimation' in s);
+  esito('t-anim', animOk, animOk ? 'ok (la foglia cade?)' : 'non supportate');
+
+  // 5. Lettura Firebase con XMLHttpRequest
+  (function () {
+    var xhr = new XMLHttpRequest();
+    var timer = setTimeout(function () { xhr.abort(); esito('t-xhr', false, 'nessuna risposta'); }, 12000);
+    xhr.open('GET', FIREBASE_URL + '?t=' + new Date().getTime(), true);
+    xhr.onload = function () {
+      clearTimeout(timer);
+      if (xhr.status === 200) { esito('t-xhr', true, 'risponde'); }
+      else { esito('t-xhr', false, 'errore ' + xhr.status); }
+    };
+    xhr.onerror = function () { clearTimeout(timer); esito('t-xhr', false, 'connessione rifiutata'); };
+    xhr.send();
+  })();
+
+  // 6. Streaming Firebase con EventSource
+  (function () {
+    if (!window.EventSource) { esito('t-sse', false, 'non supportato'); return; }
+    var es = new EventSource(FIREBASE_URL);
+    var timer = setTimeout(function () { es.close(); esito('t-sse', false, 'nessun dato'); }, 15000);
+    es.addEventListener('put', function () { clearTimeout(timer); es.close(); esito('t-sse', true, 'ok'); }, false);
+    es.onerror = function () {
+      if (es.readyState === 2) { clearTimeout(timer); esito('t-sse', false, 'connessione chiusa'); }
+    };
+  })();
+
+  // Info dispositivo
+  document.getElementById('info').innerHTML =
+    navigator.userAgent + '<br>Schermo: ' + screen.width + ' &times; ' + screen.height;
+
+  aggiornaOra();
+  setInterval(aggiornaOra, 1000);
+</script>
+</body>
+</html>
